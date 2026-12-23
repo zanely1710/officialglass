@@ -1,7 +1,7 @@
 const API = '/api/tmdb';
 const IMG = 'https://image.tmdb.org/t/p/';
 const CINESRC = 'https://cinesrc.st';
-const state = { trending: [], movies: [], tv: [], genres: [], genreType: 'movie', selectedGenre: null, trailerCache: new Map(), heroSequence: 0, currentHero: null, activeView: 'home', searchTimer: 0, detail: null, episode: 1, season: 1, seasons: [], watchlist: loadList() };
+const state = { trending: [], movies: [], tv: [], topMovies: [], genres: [], genreType: 'movie', selectedGenre: null, trailerCache: new Map(), heroSequence: 0, searchSequence: 0, peopleSequence: 0, peopleTimer: 0, currentHero: null, activeView: 'home', searchTimer: 0, detail: null, episode: 1, season: 1, seasons: [], watchlist: loadList() };
 const $ = (selector) => document.querySelector(selector);
 const toast = $('#toast');
 let toastTimer;
@@ -115,17 +115,17 @@ function playCurrent() {
   const url = new URL(`${CINESRC}/embed/${detail.type}/${detail.id}`);
   url.searchParams.set('autoplay','true'); url.searchParams.set('color','#d8f34e'); url.searchParams.set('back','close');
   if (detail.type === 'tv') { url.searchParams.set('s', String(season)); url.searchParams.set('e', String(episode)); url.searchParams.set('autonext','true'); }
-  $('#playerTitle').textContent = detail.type === 'tv' ? `${titleOf(detail)} · S${season} E${episode}` : titleOf(detail);
+  $('#streamPlayer').src = 'about:blank'; $('#playerTitle').textContent = detail.type === 'tv' ? `${titleOf(detail)} · S${season} E${episode}` : titleOf(detail);
   $('#playerFallback').classList.add('hidden'); $('#playerStatus').textContent = 'Connecting to player…'; $('#streamPlayer').src = url.toString(); $('#playerDialog').showModal();
 }
 
 async function loadHome() {
-  ['trendingRail','moviesRail','tvRail'].forEach((id) => loadingRail(id));
+  ['trendingRail','topMoviesRail','moviesRail','tvRail'].forEach((id) => loadingRail(id));
   try {
-    const [trending, movies, tv] = await Promise.all([api({action:'trending'}), api({action:'popular', type:'movie'}), api({action:'popular', type:'tv'}), loadGenres()]);
-    state.trending = (trending.results || []).filter((item) => item.adult !== true); state.movies = (movies.results || []).filter((item) => item.adult !== true); state.tv = (tv.results || []).filter((item) => item.adult !== true);
-    setHero(state.trending.find((item) => item.backdrop_path) || state.trending[0]); renderRail('trendingRail', state.trending); renderRail('moviesRail', state.movies); renderRail('tvRail', state.tv);
-  } catch (error) { ['trendingRail','moviesRail','tvRail'].forEach((id) => { document.getElementById(id).replaceChildren(); }); notice(`${error.message} Add your TMDB credentials in Vercel to load the catalog.`); }
+    const [trending, movies, tv, topMovies] = await Promise.all([api({action:'trending'}), api({action:'popular', type:'movie'}), api({action:'popular', type:'tv'}), api({action:'top-rated', type:'movie'}), loadGenres()]);
+    state.trending = (trending.results || []).filter((item) => item.adult !== true); state.movies = (movies.results || []).filter((item) => item.adult !== true); state.tv = (tv.results || []).filter((item) => item.adult !== true); state.topMovies = (topMovies.results || []).filter((item) => item.adult !== true);
+    setHero(state.trending.find((item) => item.backdrop_path) || state.trending[0]); renderRail('trendingRail', state.trending); renderRail('topMoviesRail', state.topMovies); renderRail('moviesRail', state.movies); renderRail('tvRail', state.tv);
+  } catch (error) { ['trendingRail','topMoviesRail','moviesRail','tvRail'].forEach((id) => { document.getElementById(id).replaceChildren(); }); notice(`${error.message} Add your TMDB credentials in Vercel to load the catalog.`); }
 }
 async function loadGenres() {
   try { const data = await api({action:'genres'}); state.genres = data.genres || []; renderGenres(); }
@@ -140,7 +140,7 @@ function renderGenres() {
 async function chooseGenre(genre) {
   state.selectedGenre = genre; renderGenres(); $('#searchInput').value = ''; $('#searchSummary').textContent = '';
   if (!genre) { $('#railHeadMovies').textContent = 'Movies worth the night'; $('#railHeadTv').textContent = 'Series to settle into'; showView('home'); return; }
-  state.activeView = 'genre'; document.querySelectorAll('.nav-link').forEach((button)=>button.classList.remove('selected')); $('#sectionHeading').textContent = `In a ${genre.name.toLowerCase()} mood.`; $('#railTrending').classList.add('hidden'); $('#railList').classList.add('hidden'); $('#railSearch').classList.add('hidden'); $('#railMovies').classList.remove('hidden'); $('#railTv').classList.remove('hidden');
+  state.activeView = 'genre'; document.querySelectorAll('.nav-link').forEach((button)=>button.classList.remove('selected')); $('#sectionHeading').textContent = `In a ${genre.name.toLowerCase()} mood.`; $('#railTrending').classList.add('hidden'); $('#railTopMovies').classList.add('hidden'); $('#railList').classList.add('hidden'); $('#railSearch').classList.add('hidden'); $('#railArtists').classList.add('hidden'); $('#railMovies').classList.remove('hidden'); $('#railTv').classList.remove('hidden');
   state.genreType = genre.type; renderGenres(); document.querySelectorAll('[data-genre-type]').forEach((button)=>button.classList.toggle('active',button.dataset.genreType===genre.type));
   $('#railHeadMovies').textContent = `${genre.name} movies`; $('#railHeadTv').textContent = `${genre.name} series`; $('#railMovies').classList.toggle('hidden', genre.type !== 'movie'); $('#railTv').classList.toggle('hidden', genre.type !== 'tv');
   const target = genre.type === 'tv' ? 'tvRail' : 'moviesRail'; loadingRail(target,5);
@@ -149,18 +149,48 @@ async function chooseGenre(genre) {
 }
 function renderList() { $('#listCount').textContent = String(state.watchlist.length); const grid = $('#listGrid'); grid.replaceChildren(...state.watchlist.map((item, i) => createCard(item, i)).filter(Boolean)); $('#emptyList').classList.toggle('hidden', state.watchlist.length > 0); }
 async function search(query) {
-  const clean = query.trim(); if (!clean) { $('#railSearch').classList.add('hidden'); $('#searchSummary').textContent = ''; showView(state.activeView === 'search' ? 'home' : state.activeView); return; }
-  $('#railSearch').classList.remove('hidden'); $('#railTrending').classList.add('hidden'); $('#railMovies').classList.add('hidden'); $('#railTv').classList.add('hidden'); $('#railList').classList.add('hidden'); $('#sectionHeading').textContent = `Searching for “${clean}”`; $('#searchHeading').textContent = `Results for “${clean}”`; $('#searchGrid').replaceChildren(...Array.from({length:8},()=>{const x=document.createElement('div');x.className='skeleton';return x;})); $('#emptySearch').classList.add('hidden');
-  try { const data = await api({action:'search', query:clean}); const results = (data.results || []).filter((item) => !item.adult && ['movie','tv'].includes(item.media_type)); const cards=results.map(createCard).filter(Boolean); $('#searchGrid').replaceChildren(...cards); $('#emptySearch').classList.toggle('hidden', cards.length > 0); $('#searchSummary').textContent = `${data.total_results || cards.length} titles found`; state.activeView='search'; }
-  catch (error) { $('#searchGrid').replaceChildren(); $('#emptySearch').textContent=error.message; $('#emptySearch').classList.remove('hidden'); }
+  const clean = query.trim();
+  if (!clean) { state.searchSequence++; $('#searchSummary').textContent = ''; $('#searchInput').value = ''; showView('home'); return; }
+  const sequence = ++state.searchSequence; const firstSearch = !$('#home').classList.contains('search-mode');
+  $('#home').classList.add('search-mode'); state.activeView = 'search';
+  $('#railSearch').classList.remove('hidden'); $('#railArtists').classList.add('hidden'); $('#railTrending').classList.add('hidden'); $('#railMovies').classList.add('hidden'); $('#railTv').classList.add('hidden'); $('#railList').classList.add('hidden'); $('#searchHeading').textContent = `Results for “${clean}”`; $('#searchSummary').textContent = 'Finding your titles…'; $('#searchGrid').replaceChildren(...Array.from({length:6},()=>{const x=document.createElement('div');x.className='skeleton';return x;})); $('#emptySearch').classList.add('hidden');
+  if (firstSearch) requestAnimationFrame(() => $('#railSearch').scrollIntoView({behavior:'smooth',block:'start'}));
+  try { const data = await api({action:'search', query:clean}); if (sequence !== state.searchSequence) return; const results = (data.results || []).filter((item) => !item.adult && ['movie','tv'].includes(item.media_type)); const cards=results.map(createCard).filter(Boolean); $('#searchGrid').replaceChildren(...cards); $('#emptySearch').classList.toggle('hidden', cards.length > 0); $('#searchSummary').textContent = `${data.total_results || cards.length} titles found`; }
+  catch (error) { if (sequence !== state.searchSequence) return; $('#searchGrid').replaceChildren(); $('#searchSummary').textContent = ''; $('#emptySearch').textContent=error.message; $('#emptySearch').classList.remove('hidden'); }
+}
+function renderPeople(items) {
+  const cards = (items || []).filter((person) => person.profile_path && !person.adult).slice(0, 24).map((person) => {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'person-card';
+    const photo = document.createElement('img'); photo.src = imageUrl(person.profile_path, 'w300'); photo.alt = `${person.name} portrait`; photo.loading = 'lazy'; photo.onerror = () => { photo.src = ''; photo.classList.add('portrait-missing'); };
+    const name = document.createElement('strong'); name.textContent = person.name || 'Artist';
+    const role = document.createElement('span'); role.textContent = person.known_for_department || 'Performer';
+    const known = document.createElement('small'); known.textContent = (person.known_for || []).slice(0, 2).map(titleOf).join(' · ') || 'Explore credits';
+    card.append(photo, name, role, known); card.addEventListener('click', () => openPerson(person)); return card;
+  });
+  $('#peopleGrid').replaceChildren(...cards); $('#emptyPeople').classList.toggle('hidden', cards.length > 0);
+}
+async function searchPeople(query) {
+  const clean = query.trim(); const sequence = ++state.peopleSequence;
+  $('#personFilmography').classList.add('hidden'); $('#peopleGrid').classList.remove('hidden');
+  if (!clean) { $('#peopleGrid').replaceChildren(); $('#emptyPeople').textContent = 'Search for an actor, director, or creator to explore their work.'; $('#emptyPeople').classList.remove('hidden'); return; }
+  $('#emptyPeople').classList.add('hidden'); $('#peopleGrid').replaceChildren(...Array.from({length:6},()=>{const item=document.createElement('div');item.className='person-skeleton';return item;}));
+  try { const data = await api({action:'people', query:clean}); if (sequence !== state.peopleSequence) return; renderPeople(data.results || []); if (!data.results?.length) { $('#emptyPeople').textContent = `No people found for “${clean}”.`; $('#emptyPeople').classList.remove('hidden'); } }
+  catch (error) { if (sequence !== state.peopleSequence) return; $('#peopleGrid').replaceChildren(); $('#emptyPeople').textContent = error.message; $('#emptyPeople').classList.remove('hidden'); }
+}
+async function openPerson(person) {
+  $('#peopleGrid').classList.add('hidden'); $('#emptyPeople').classList.add('hidden'); $('#personFilmography').classList.remove('hidden'); $('#personCreditHeading').textContent = `${person.name} · Filmography`; $('#peopleFilmographyGrid').replaceChildren(...Array.from({length:6},()=>{const item=document.createElement('div');item.className='skeleton';return item;}));
+  try { const data = await api({action:'person', id:person.id}); const credits = [...(data.credits?.cast || []), ...(data.credits?.crew || [])].filter((item) => !item.adult && ['movie','tv'].includes(item.media_type)); const unique = [...new Map(credits.map((item) => [`${item.media_type}:${item.id}`, item])).values()].sort((a,b) => Number(b.popularity || 0) - Number(a.popularity || 0)).slice(0, 30); $('#personCreditHeading').textContent = `${data.person?.name || person.name} · Selected work`; $('#peopleFilmographyGrid').replaceChildren(...unique.map(createCard).filter(Boolean)); if (!unique.length) $('#peopleFilmographyGrid').innerHTML = '<p class="empty-list">No public film and series credits found.</p>'; }
+  catch (error) { $('#peopleFilmographyGrid').replaceChildren(); const message = document.createElement('p'); message.className = 'empty-list'; message.textContent = error.message; $('#peopleFilmographyGrid').append(message); }
 }
 function showView(view) {
+  if (view !== 'search') state.searchSequence++;
   state.selectedGenre = null; renderGenres(); document.querySelectorAll('[data-genre-type]').forEach((button)=>button.classList.toggle('active',button.dataset.genreType===state.genreType)); $('#railHeadMovies').textContent = 'Movies worth the night'; $('#railHeadTv').textContent = 'Series to settle into';
+  $('#home').classList.toggle('search-mode', view === 'search'); $('#home').classList.toggle('browse-mode', view === 'artists');
   state.activeView=view; document.querySelectorAll('.nav-link').forEach((button)=>button.classList.toggle('selected',button.dataset.view===view));
-  const searching = view === 'search'; $('#railSearch').classList.toggle('hidden', !searching); $('#railList').classList.toggle('hidden', view !== 'list');
-  $('#railTrending').classList.toggle('hidden', view === 'list' || view === 'movies' || view === 'tv' || searching); $('#railMovies').classList.toggle('hidden', view === 'list' || view === 'tv' || searching); $('#railTv').classList.toggle('hidden', view === 'list' || view === 'movies' || searching);
-  const heading = {home:'A little bit of everything.',movies:'A movie for the mood.',tv:'A series to settle into.',list:'Saved for later.',search:'Search'}[view] || 'A little bit of everything.'; $('#sectionHeading').textContent=heading;
-  if(view==='list')renderList(); if(view==='movies')document.getElementById('railMovies').scrollIntoView({behavior:'smooth',block:'start'}); if(view==='tv')document.getElementById('railTv').scrollIntoView({behavior:'smooth',block:'start'});
+  const searching = view === 'search'; $('#railSearch').classList.toggle('hidden', !searching); $('#railArtists').classList.toggle('hidden', view !== 'artists'); $('#railList').classList.toggle('hidden', view !== 'list');
+  $('#railTrending').classList.toggle('hidden', ['list','movies','tv','search','artists'].includes(view)); $('#railTopMovies').classList.toggle('hidden', ['list','tv','search','artists'].includes(view)); $('#railMovies').classList.toggle('hidden', ['list','tv','search','artists'].includes(view)); $('#railTv').classList.toggle('hidden', ['list','movies','search','artists'].includes(view));
+  const heading = {home:'A little bit of everything.',movies:'A movie for the mood.',tv:'A series to settle into.',artists:'People who make the stories.',list:'Saved for later.',search:'Search'}[view] || 'A little bit of everything.'; $('#sectionHeading').textContent=heading;
+  if(view==='list')renderList(); if(view==='movies')document.getElementById('railMovies').scrollIntoView({behavior:'smooth',block:'start'}); if(view==='tv')document.getElementById('railTv').scrollIntoView({behavior:'smooth',block:'start'}); if(view==='artists')document.getElementById('railArtists').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 document.querySelectorAll('.nav-link').forEach((button)=>button.addEventListener('click',()=>{ $('#searchInput').value=''; $('#searchSummary').textContent=''; showView(button.dataset.view); }));
@@ -170,12 +200,15 @@ $('#detailPlay').addEventListener('click',playCurrent); $('#saveTitle').addEvent
 document.querySelectorAll('[data-close]').forEach((button)=>button.addEventListener('click',()=>document.getElementById(button.dataset.close).close()));
 document.querySelectorAll('dialog').forEach((dialog)=>dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();}));
 $('#searchInput').addEventListener('input',(event)=>{clearTimeout(state.searchTimer);const value=event.target.value;state.searchTimer=setTimeout(()=>search(value),320);});
+$('#peopleSearchInput').addEventListener('input',(event)=>{clearTimeout(state.peopleTimer);const value=event.target.value;state.peopleTimer=setTimeout(()=>searchPeople(value),320);});
+$('#backToPeople').addEventListener('click',()=>{state.peopleSequence++;$('#personFilmography').classList.add('hidden');$('#peopleGrid').classList.remove('hidden');searchPeople($('#peopleSearchInput').value);});
 $('#mobileSearch').addEventListener('click',()=>{$('.searchbox').classList.toggle('open');$('#searchInput').focus();});
 $('#profileButton').addEventListener('click',()=>notice('Cineglass · a tiny independent movie-night concept.'));
 $('#genrePrev').addEventListener('click',()=>$('#genreChips').scrollBy({left:-360,behavior:'smooth'})); $('#genreNext').addEventListener('click',()=>$('#genreChips').scrollBy({left:360,behavior:'smooth'}));
 document.querySelectorAll('[data-genre-type]').forEach((button)=>button.addEventListener('click',()=>{state.genreType=button.dataset.genreType;state.selectedGenre=null;renderGenres();document.querySelectorAll('[data-genre-type]').forEach((item)=>item.classList.toggle('active',item===button));if(state.activeView==='genre')showView('home');}));
 document.querySelectorAll('[data-scroll]').forEach((button)=>button.addEventListener('click',()=>document.getElementById(button.dataset.scroll).scrollBy({left:Number(button.dataset.dir)*520,behavior:'smooth'})));
 $('#streamPlayer').addEventListener('load',()=>{if($('#streamPlayer').src){$('#playerStatus').textContent='Player loaded · choose play if the stream does not start automatically';}});
+$('#playerDialog').addEventListener('close',()=>{ $('#streamPlayer').src='about:blank'; $('#playerFallback').classList.add('hidden'); $('#playerStatus').textContent='Playback stopped'; });
 window.addEventListener('message',(event)=>{if(event.origin!==CINESRC)return;const data=event.data||{};if(data.type==='cinesrc:ready')$('#playerStatus').textContent='Player ready';if(data.type==='cinesrc:play')$('#playerStatus').textContent='Now playing';if(data.type==='cinesrc:error'){ $('#playerStatus').textContent='Stream unavailable';$('#playerFallback').classList.remove('hidden');}if(data.type==='cinesrc:close')$('#playerDialog').close();if(data.type==='cinesrc:ended')$('#playerStatus').textContent='Playback ended';});
 document.addEventListener('keydown',(event)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#searchInput').focus();$('.searchbox').classList.add('open');}if(event.key==='Escape'){if($('#playerDialog').open)$('#playerDialog').close();if($('#detailDialog').open)$('#detailDialog').close();}});
 window.addEventListener('beforeunload',()=>{if($('#streamPlayer').src)$('#streamPlayer').src='about:blank';});

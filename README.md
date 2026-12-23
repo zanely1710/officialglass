@@ -39,3 +39,13 @@ The environment variable values can also be entered locally in `.env.local`. Kee
 - Playback uses the CineSrc embed URLs described in the supplied CineSrc documentation. Availability and playback are controlled by that provider.
 - Hover previews use YouTube trailer embeds when TMDB has a trailer; browsers may block autoplay, and titles without trailers simply show their artwork.
 - TMDB title logos are used when available. Standard text remains as the accessible fallback when a title has no logo artwork.
+
+## Latest Cineglass update
+
+- Search switches directly to a full results view near the top of the page, so the first matching title is visible without scrolling past the featured hero.
+- Added People browsing for actors, directors, and creators, with selected film and series credits.
+- Added a top-rated films row alongside trending, popular movies, series, genres, and My List.
+- Closing the player unloads the embedded frame to stop its playback and audio.
+- The player is provided by CineSrc. Ads served inside that third-party player are controlled by CineSrc and cannot be removed by this site.
+
+Keep `.env.local` out of GitHub. For the deployed Vercel site, use the project’s Environment Variables settings.

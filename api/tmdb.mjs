@@ -33,9 +33,19 @@ export async function GET(request) {
     }
     if (action === 'trending') return json(200, await fetchTmdb('/trending/all/week', apiKey, token));
     if (action === 'popular') return json(200, await fetchTmdb(`/${type}/popular`, apiKey, token));
+    if (action === 'top-rated') return json(200, await fetchTmdb(`/${type}/top_rated`, apiKey, token));
     if (action === 'search') {
       if (!query) return json(400, { error: 'Type a title or name to search.' });
       return json(200, await fetchTmdb('/search/multi', apiKey, token, { query, include_adult: 'false' }));
+    }
+    if (action === 'people') {
+      if (!query) return json(400, { error: 'Enter an actor, director, or creator name.' });
+      return json(200, await fetchTmdb('/search/person', apiKey, token, { query, include_adult: 'false' }));
+    }
+    if (action === 'person') {
+      if (!/^\d+$/.test(id || '')) return json(400, { error: 'That person ID is not valid.' });
+      const [person, credits] = await Promise.all([fetchTmdb(`/person/${id}`, apiKey, token), fetchTmdb(`/person/${id}/combined_credits`, apiKey, token)]);
+      return json(200, { person, credits });
     }
     if (action === 'genre') {
       const genre = incoming.searchParams.get('genre');
