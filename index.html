@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <meta name="description" content="Cineglass — a considered cinema lounge for movies and series.">
+  <title>Cineglass — Find your next story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="window-controls" aria-label="Window controls"><i></i><i></i><i></i></div>
+      <a class="wordmark" href="#home" aria-label="Cineglass home"><span class="logo-glyph">c</span>cineglass<span class="registered">®</span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link selected" data-view="home">Discover</button>
+        <button class="nav-link" data-view="movies">Movies</button>
+        <button class="nav-link" data-view="tv">Series</button>
+        <button class="nav-link" data-view="list">My list <span id="listCount" class="list-count">0</span></button>
+      </nav>
+      <label class="searchbox"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Titles, people, moods..." autocomplete="off" aria-label="Search movies and shows"><kbd>⌘ K</kbd></label>
+      <button id="mobileSearch" class="mobile-search" aria-label="Search">⌕</button>
+      <button id="profileButton" class="profile" aria-label="About Cineglass">EJ</button>
+    </header>
+
+    <main id="home">
+      <section class="hero" id="hero">
+        <div class="hero-backdrop" id="heroBackdrop"></div>
+        <div class="hero-vignette"></div>
+        <div class="hero-content">
+          <div class="hero-kicker"><span class="hero-pulse"></span><span id="heroEyebrow">A little cinema, a lot of feeling</span></div>
+          <div class="hero-overline" id="heroOverline">TODAY'S PICK · DISCOVER SOMETHING NEW</div>
+          <div class="hero-title-wrap"><img id="heroLogo" class="title-logo hidden" alt=""><h1 id="heroTitle">Find your<br><em>next story.</em></h1></div>
+          <p id="heroDescription">A thoughtfully curated place to find the film you didn’t know you needed.</p>
+          <div class="hero-actions"><button id="heroPlay" class="primary-button" disabled><span>▶</span> Watch now</button><button id="heroDetails" class="secondary-button" disabled><span>＋</span> More info</button></div>
+          <div class="hero-dots" id="heroDots" aria-label="Featured titles"></div>
+        </div>
+        <div class="hero-side-note">A GOOD STORY<br>STAYS WITH YOU</div>
+        <div class="hero-credit">MOVIES · SERIES · SOMETHING TO FEEL</div>
+      </section>
+
+      <section class="content-area">
+        <div class="content-topline"><div><span class="eyebrow">YOUR EVENING, SORTED</span><h2 id="sectionHeading">A little bit of everything.</h2></div><a class="browse-note" href="#genreDiscover"><span class="desktop-tip">Hover a title for a trailer · </span>Pick a mood <span>↓</span></a></div>
+        <section class="genre-discover" id="genreDiscover"><div class="genre-label"><span class="eyebrow">WHAT ARE YOU IN THE MOOD FOR?</span><div class="genre-label-actions"><div class="genre-tabs" role="group" aria-label="Genre type"><button class="active" data-genre-type="movie">Movies</button><button data-genre-type="tv">Series</button></div><div class="genre-arrows"><button id="genrePrev" aria-label="Scroll genres left">←</button><button id="genreNext" aria-label="Scroll genres right">→</button></div></div></div><div class="genre-chips" id="genreChips"><button class="genre-chip selected" data-genre="all">✳ All moods</button></div></section>
+        <div id="searchSummary" class="search-summary" aria-live="polite"></div>
+        <section class="rail-section" id="railTrending"><div class="rail-head"><div><span class="eyebrow">RIGHT NOW</span><h3>Trending this week <span>↗</span></h3></div><div class="rail-controls"><button data-scroll="trendingRail" data-dir="-1" aria-label="Scroll trending left">←</button><button data-scroll="trendingRail" data-dir="1" aria-label="Scroll trending right">→</button></div></div><div class="movie-rail" id="trendingRail"></div></section>
+        <section class="rail-section" id="railMovies"><div class="rail-head"><div><span class="eyebrow">THE BIG SCREEN FEELING</span><h3><span id="railHeadMovies">Movies worth the night</span> <span>✳</span></h3></div><div class="rail-controls"><button data-scroll="moviesRail" data-dir="-1" aria-label="Scroll movies left">←</button><button data-scroll="moviesRail" data-dir="1" aria-label="Scroll movies right">→</button></div></div><div class="movie-rail" id="moviesRail"></div></section>
+        <section class="rail-section" id="railTv"><div class="rail-head"><div><span class="eyebrow">ONE MORE EPISODE</span><h3><span id="railHeadTv">Series to settle into</span> <span>↗</span></h3></div><div class="rail-controls"><button data-scroll="tvRail" data-dir="-1" aria-label="Scroll series left">←</button><button data-scroll="tvRail" data-dir="1" aria-label="Scroll series right">→</button></div></div><div class="movie-rail" id="tvRail"></div></section>
+        <section class="rail-section hidden" id="railList"><div class="rail-head"><div><span class="eyebrow">SAVED FOR LATER</span><h3>My list <span>♡</span></h3></div></div><div class="movie-grid" id="listGrid"></div><p class="empty-list" id="emptyList">Your list is still a blank page. Save a title you love and it’ll be here.</p></section>
+        <section class="rail-section search-results hidden" id="railSearch"><div class="rail-head"><div><span class="eyebrow">A GOOD PLACE TO START</span><h3 id="searchHeading">Search results</h3></div></div><div class="movie-grid" id="searchGrid"></div><p class="empty-list hidden" id="emptySearch">No matches this time. Try another title or name.</p></section>
+        <footer class="footer"><div class="footer-brand"><span class="logo-glyph">c</span> cineglass</div><p>Discover a story. Make a night of it.</p><div class="tmdb-notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</div><div class="footer-links"><a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB ↗</a><span>Made for movie nights</span></div></footer>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="detailDialog" class="detail-dialog"><button class="dialog-close" data-close="detailDialog" aria-label="Close details">×</button><div id="detailBackdrop" class="detail-backdrop"></div><div class="detail-content"><div class="eyebrow acid" id="detailTag">CINEGLASS PICK</div><img id="detailLogo" class="detail-logo hidden" alt=""><h2 id="detailTitle">Title</h2><div class="detail-meta" id="detailMeta"></div><p id="detailOverview"></p><div class="episode-controls hidden" id="episodeControls"><label>Season<select id="seasonSelect"></select></label><label>Episode<select id="episodeSelect"></select></label></div><div class="detail-actions"><button class="primary-button" id="detailPlay"><span>▶</span> Play title</button><button class="secondary-button" id="saveTitle"><span>＋</span> Add to my list</button></div></div></dialog>
+  <dialog id="playerDialog" class="player-dialog"><div class="player-head"><div><span class="player-lamp"></span><span id="playerTitle">Now playing</span></div><button class="dialog-close player-close" data-close="playerDialog" aria-label="Close player">×</button></div><div class="player-frame-wrap"><div id="playerFallback" class="player-fallback hidden">The stream could not load. Try again, or choose another title.</div><iframe id="streamPlayer" title="CineSrc video player" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="player-status" id="playerStatus">Connecting to player…</div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

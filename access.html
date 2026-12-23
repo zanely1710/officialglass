@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <title>Family access · Cineglass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="access.css">
+  <script src="access.js" defer></script>
+</head>
+<body>
+  <main class="gate">
+    <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+    <section class="access-card" aria-labelledby="title">
+      <div class="window-controls" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="brand"><span class="logo-glyph">c</span><span>cineglass</span><small>FAMILY ROOM</small></div>
+      <div class="eyebrow"><span></span> PRIVATE SCREENING</div>
+      <h1 id="title">A good story<br><em>starts here.</em></h1>
+      <p class="intro">This little cinema is for family. Enter the shared passphrase to open the doors.</p>
+      <form id="unlockForm">
+        <label for="password">Family passphrase</label>
+        <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Enter your passphrase"><button type="button" id="reveal" aria-label="Show passphrase">Show</button></div>
+        <p id="error" class="error" role="alert" aria-live="polite"></p>
+        <button class="unlock" type="submit"><span>Unlock the cinema</span><b>↗</b></button>
+      </form>
+      <div class="session-note"><span class="lock">◈</span> This browser stays unlocked for 24 hours.</div>
+      <div class="foot">MOVIES · SERIES · SOMETHING TO FEEL</div>
+    </section>
+  </main>
+</body>
+</html>

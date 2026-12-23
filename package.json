@@ -1,0 +1,14 @@
+{
+  "name": "cineglass-family-screening",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx vercel dev",
+    "deploy": "npx vercel --prod"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.7"
+  }
+}
+
