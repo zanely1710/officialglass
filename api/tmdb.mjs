@@ -13,7 +13,7 @@ async function fetchTmdb(endpoint, apiKey, token, params = {}) {
   return data;
 }
 
-export default async function handler(request) {
+export async function GET(request) {
   if (request.method !== 'GET') return json(405, { error: 'Use GET for catalog requests.' });
   const apiKey = process.env.TMDB_API_KEY;
   const token = process.env.TMDB_READ_ACCESS_TOKEN;
