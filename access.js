@@ -17,7 +17,9 @@ form.addEventListener('submit', async (event) => {
   submit.querySelector('span').textContent = 'Checking passphrase…';
   try {
     const response = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: input.value }) });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch(() => null);
+    if (!data && response.status === 404) throw new Error('The login server is missing from this Vercel deployment. Redeploy the full Cineglass project, including its api folder.');
+    if (!data) throw new Error(`The login server returned an unreadable response (${response.status}).`);
     if (!response.ok) throw new Error(data.error || 'Could not unlock the site.');
     const requested = new URLSearchParams(location.search).get('next') || '/';
     const target = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
